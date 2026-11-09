@@ -1,0 +1,14 @@
+# Your settings and passwords stay on the Pi
+config.json
+config.json.tmp
+
+# Your own art and downloaded fonts
+logo.png
+logo.png.tmp
+icons/*.png
+fonts/*.ttf
+
+# Python
+.venv/
+__pycache__/
+*.pyc

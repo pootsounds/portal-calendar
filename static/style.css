@@ -1,0 +1,162 @@
+/* Same design language as the e-ink sign: white paper, thin black rules,
+   tall condensed capitals, dotted outlines, red as the only accent.
+   Body text stays in a normal-width face for readability. Colours meet WCAG AA. */
+@font-face { font-family: "Sign"; src: url("../fonts/BarlowCondensed-Medium.ttf") format("truetype"); font-weight: 500 700; font-display: swap; }
+@font-face { font-family: "Sign"; src: url("../fonts/BarlowCondensed-Regular.ttf") format("truetype"); font-weight: 400; font-display: swap; }
+
+:root {
+  --bg: #f1f1ef;
+  --paper: #ffffff;
+  --ink: #111111;
+  --muted: #3f3f3f;
+  --link: #0050a0;
+  --red: #b3141b;
+  --ok: #111111;
+  --focus: #ffbf47;
+  --field-bg: #ffffff;
+  --field-border: #4a4a4a;
+  --sign: "Sign", "Bahnschrift SemiCondensed", "Arial Narrow", "Roboto Condensed", sans-serif;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #111111; --paper: #1b1b1b; --ink: #f1f1f1; --muted: #c9c9c9;
+    --link: #8cc4ff; --red: #ff8080; --ok: #f1f1f1;
+    --field-bg: #0f0f0f; --field-border: #a0a0a0;
+    color-scheme: dark;
+  }
+}
+
+* { box-sizing: border-box; }
+html { font-size: 112.5%; }               /* 18px base */
+body {
+  margin: 0; background: var(--bg); color: var(--ink);
+  font-family: "Segoe UI", "Helvetica Neue", Arial, system-ui, sans-serif;
+  line-height: 1.5;
+}
+.wrap { max-width: 64rem; margin: 0 auto; padding: 0 16px; }
+a { color: var(--link); text-underline-offset: 0.15em; }
+h1, h2, h3, legend, label, .btn, nav a, summary, .status-list dt {
+  font-family: var(--sign); letter-spacing: 0.02em;
+}
+h1, h2, h3 { line-height: 1.1; font-weight: 600; text-transform: uppercase; }
+h2 { font-size: 2rem; margin: 0 0 1.25rem; padding-bottom: 0.35rem; border-bottom: 2px solid var(--ink); }
+h3 { font-size: 1.4rem; margin: 0; }
+code { font-size: 0.9em; }
+
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; box-shadow: 0 0 0 6px #000; }
+#main:focus, .messages:focus, .error-summary:focus { outline: none; box-shadow: none; }
+
+.skip-link { position: absolute; left: 8px; top: -100px; background: var(--ink); color: var(--paper); padding: 12px 16px; z-index: 10; }
+.skip-link:focus { top: 8px; }
+.visually-hidden { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* ---------- Header: a miniature of the sign ---------- */
+.site-header { background: var(--paper); margin-bottom: 2rem; padding-top: 1.5rem; }
+.sign { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 1rem 3rem; }
+.sign-date { width: 15rem; font-family: var(--sign); font-weight: 500; text-transform: uppercase; }
+.sign-date p { margin: 0; }
+.sign-month { border-top: 3px solid var(--ink); padding-top: 0.4rem; font-size: 1.6rem; line-height: 1.1; }
+.sign-day { font-size: 7.5rem; line-height: 0.95; letter-spacing: -0.01em; }
+.sign-row { display: flex; justify-content: space-between; font-size: 1.3rem; border-bottom: 2px solid var(--ink); padding-bottom: 0.15rem; }
+.tally { display: flex; gap: 3px; height: 1.4rem; margin-top: 0.6rem !important; }
+.tally span { width: 4px; background: var(--ink); }
+.tally span.today { background: var(--red); }
+.sign-title { padding-bottom: 0.25rem; }
+.eyebrow { margin: 0; font-family: var(--sign); text-transform: uppercase; font-size: 1.1rem; letter-spacing: 0.08em; color: var(--muted); }
+h1 { margin: 0; font-size: 3rem; }
+nav ul { list-style: none; display: flex; flex-wrap: wrap; gap: 0.25rem 1.5rem; padding: 0.75rem 0; margin: 1.25rem 0 0; border-top: 2px solid var(--ink); }
+nav a { display: inline-block; padding: 0.35rem 0; font-size: 1.25rem; text-transform: uppercase; font-weight: 500; }
+
+.panel { background: var(--paper); padding: 1.5rem; margin-bottom: 2rem; border-top: 3px solid var(--ink); }
+
+/* ---------- Forms ---------- */
+.field { margin: 0 0 1.25rem; padding: 0; border: 0; }
+fieldset.field { margin-bottom: 1.5rem; }
+legend { font-weight: 600; font-size: 1.25rem; text-transform: uppercase; padding: 0; margin-bottom: 0.4rem; }
+label { display: block; font-weight: 600; font-size: 1.2rem; margin-bottom: 0.2rem; }
+.hint { color: var(--muted); margin: 0 0 0.4rem; font-size: 0.95rem; max-width: 42rem; }
+input[type=text], input[type=url], input[type=email], input[type=password],
+input[type=number], input[type=time], select {
+  font: inherit; color: var(--ink); background: var(--field-bg);
+  border: 2px solid var(--field-border); border-radius: 0; padding: 0.55rem 0.7rem;
+  width: 100%; max-width: 36rem; min-height: 48px;
+}
+input[type=number], input[type=time] { max-width: 10rem; }
+.check { display: flex; align-items: flex-start; gap: 0.6rem; margin-bottom: 0.5rem; flex-wrap: wrap; }
+.check label { font-family: inherit; font-size: 1rem; font-weight: 400; letter-spacing: 0; margin: 0; padding-top: 0.15rem; flex: 1; min-width: 12rem; }
+.check .hint, .check .error-msg { flex-basis: 100%; margin-left: 2.35rem; }
+input[type=checkbox], input[type=radio] { width: 1.6rem; height: 1.6rem; margin: 0; accent-color: var(--ink); flex: none; }
+.inline-fields { display: flex; gap: 1rem; flex-wrap: wrap; }
+.inline-fields .field { margin-bottom: 0.5rem; }
+
+.has-error { border-left: 5px solid var(--red); padding-left: 0.8rem; }
+.has-error input, .has-error select { border-color: var(--red); }
+.error-msg { color: var(--red); font-weight: 700; margin: 0 0 0.35rem; }
+
+/* ---------- Buttons: outlined tiles; primary = lit tile ---------- */
+.btn {
+  font-size: 1.2rem; font-weight: 600; min-height: 48px; padding: 0.45rem 1.25rem; cursor: pointer;
+  border: 2px solid var(--ink); background: var(--paper); color: var(--ink); border-radius: 0;
+  text-transform: uppercase;
+}
+.btn:hover { background: var(--bg); }
+.btn.primary { background: var(--ink); color: var(--paper); }
+.btn.primary:hover { background: var(--muted); border-color: var(--muted); }
+.btn.danger { border-color: var(--red); color: var(--red); }
+.button-row { display: flex; flex-wrap: wrap; gap: 0.75rem; margin: 1rem 0; }
+.button-row form { margin: 0; }
+
+/* ---------- Messages ---------- */
+.messages { margin-bottom: 1.5rem; }
+.msg { padding: 0.8rem 1rem; margin: 0 0 0.5rem; border: 2px solid var(--ink); background: var(--paper); }
+.msg-error { border-color: var(--red); color: var(--red); font-weight: 600; }
+.error-summary { border: 3px solid var(--red); background: var(--paper); padding: 1rem 1.5rem; margin-bottom: 1.5rem; }
+.error-summary h2, .error-summary h1 { color: var(--red); font-size: 1.6rem; border: 0; }
+.error-summary a { color: var(--red); font-weight: 700; }
+
+/* ---------- Status + preview ---------- */
+.status-grid { display: grid; grid-template-columns: 1fr; gap: 1.5rem; }
+@media (min-width: 52rem) { .status-grid { grid-template-columns: 1fr minmax(16rem, 22rem); } }
+.status-list { display: grid; grid-template-columns: max-content 1fr; gap: 0.35rem 1rem; margin: 0 0 1rem; }
+.status-list dt { font-weight: 600; font-size: 1.15rem; text-transform: uppercase; }
+.status-list dd { margin: 0; }
+.preview { margin: 0; }
+.preview img {
+  display: block; max-width: 100%; height: auto; max-height: 36rem; margin: 0 auto;
+  border: 12px solid #e8e8e4; outline: 1px solid #b9b9b4; background: #fff;
+  image-rendering: pixelated;
+}
+.preview figcaption { margin-top: 0.5rem; }
+
+/* ---------- Calendars ---------- */
+.cal-list { list-style: none; padding: 0; margin: 0 0 1.5rem; }
+.cal-card { border: 2px solid var(--ink); padding: 1rem; margin-bottom: 1rem; }
+.cal-head h3 { display: flex; align-items: center; gap: 0.5rem; }
+.cal-meta { margin: 0.25rem 0 0.5rem; color: var(--muted); }
+.cal-meta .bad { color: var(--red); }
+.swatch { width: 1rem; height: 1rem; display: inline-block; border: 2px solid var(--ink); }
+.swatch-black { background: #000; }
+.swatch-red { background: #c41818; }
+details > summary { cursor: pointer; font-weight: 600; font-size: 1.2rem; text-transform: uppercase; padding: 0.5rem 0; min-height: 44px; }
+.add-cal > summary .summary-h { font-size: 1.5rem; }
+details.help { border: 2px dotted var(--muted); padding: 0 1rem; margin-bottom: 1rem; }
+details.help summary { font-size: 1.1rem; }
+details.help[open] { padding-bottom: 0.5rem; }
+.cal-form { margin-top: 0.75rem; }
+
+/* ---------- Logo + updates ---------- */
+.logo-current { margin: 0 0 1.25rem; }
+.logo-current img { display: block; max-width: min(100%, 24rem); max-height: 6rem; padding: 0.75rem; background: #fff; border: 2px dotted var(--muted); }
+.logo-current figcaption { color: var(--muted); font-size: 0.95rem; margin-top: 0.35rem; }
+input[type=file] { font: inherit; max-width: 100%; padding: 0.5rem 0; }
+input[type=file]::file-selector-button { font: inherit; font-weight: 600; min-height: 44px; padding: 0.4rem 1rem; margin-right: 0.75rem; border: 2px solid var(--ink); background: var(--paper); color: var(--ink); cursor: pointer; }
+.update-list { border: 2px solid var(--ink); padding: 0.75rem 1rem; margin-bottom: 1rem; }
+.update-list h3 { font-size: 1.3rem; }
+.update-list ul { margin: 0.5rem 0 0; padding-left: 1.25rem; }
+
+.site-footer { color: var(--muted); font-size: 0.9rem; padding-bottom: 2rem; }
+
+@media (max-width: 30rem) { .sign-day { font-size: 6rem; } h1 { font-size: 2.4rem; } }
+@media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; transition: none !important; } }
+@media (forced-colors: active) { .tally span { background: CanvasText; forced-color-adjust: none; } }

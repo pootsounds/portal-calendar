@@ -1,0 +1,83 @@
+{# Form field macros. Every input gets a real <label>, hint and error text are
+   linked with aria-describedby, and invalid fields get aria-invalid. #}
+
+{% macro describedby(id, hint) -%}
+  {%- set parts = [] -%}
+  {%- if hint %}{% set _ = parts.append(id ~ '-hint') %}{% endif -%}
+  {%- if id in field_errors %}{% set _ = parts.append(id ~ '-error') %}{% endif -%}
+  {%- if parts %} aria-describedby="{{ parts|join(' ') }}"{% endif -%}
+  {%- if id in field_errors %} aria-invalid="true"{% endif -%}
+{%- endmacro %}
+
+{% macro hint_and_error(id, hint) %}
+  {% if hint %}<p class="hint" id="{{ id }}-hint">{{ hint|safe }}</p>{% endif %}
+  {% if id in field_errors %}
+    <p class="error-msg" id="{{ id }}-error"><span class="visually-hidden">Error: </span>{{ field_errors[id] }}</p>
+  {% endif %}
+{% endmacro %}
+
+{% macro text(id, name, label, value='', hint=None, type='text', extra='') %}
+<div class="field{% if id in field_errors %} has-error{% endif %}">
+  <label for="{{ id }}">{{ label }}</label>
+  {{ hint_and_error(id, hint) }}
+  <input type="{{ type }}" id="{{ id }}" name="{{ name }}" value="{{ value }}"{{ describedby(id, hint) }} {{ extra|safe }}>
+</div>
+{% endmacro %}
+
+{% macro checkbox(id, name, label, checked, hint=None) %}
+<div class="field check{% if id in field_errors %} has-error{% endif %}">
+  <input type="checkbox" id="{{ id }}" name="{{ name }}" value="1"{% if checked %} checked{% endif %}{{ describedby(id, hint) }}>
+  <label for="{{ id }}">{{ label }}</label>
+  {{ hint_and_error(id, hint) }}
+</div>
+{% endmacro %}
+
+{% macro radios(id, name, legend, options, selected, hint=None) %}
+<fieldset class="field radios{% if id in field_errors %} has-error{% endif %}"{% if hint %} aria-describedby="{{ id }}-hint"{% endif %}>
+  <legend>{{ legend }}</legend>
+  {{ hint_and_error(id, hint) }}
+  {% for value, text in options %}
+  <div class="check">
+    <input type="radio" id="{{ id }}-{{ loop.index0 }}" name="{{ name }}" value="{{ value }}"{% if value|string == selected|string %} checked{% endif %}>
+    <label for="{{ id }}-{{ loop.index0 }}">{{ text }}</label>
+  </div>
+  {% endfor %}
+</fieldset>
+{% endmacro %}
+
+{% macro calendar_fields(p, cal, is_new=False) %}
+  {{ text(p ~ 'name', 'name', 'Name', cal.get('name', ''), 'Shown in sync errors. For example “Family” or “Work”.', extra='required maxlength="40" autocomplete="off"') }}
+
+  {{ radios(p ~ 'kind', 'kind', 'Connection type',
+       [('ics', 'Calendar link (Google, or iCloud public calendar)'), ('caldav', 'iCloud login (private, uses an app-specific password)')],
+       cal.get('kind', 'ics')) }}
+
+  <div class="kind-group" data-kind="ics" data-for="{{ p }}kind">
+    <details class="help">
+      <summary>Where do I find the link?</summary>
+      <p><strong>Google Calendar:</strong> on a computer, open Google Calendar → Settings (gear) → click the calendar under “Settings for my calendars” → “Integrate calendar” → copy <em>Secret address in iCal format</em>.</p>
+      <p><strong>iCloud:</strong> in the Calendar app, tap the <span aria-hidden="true">ⓘ</span> next to the calendar → turn on <em>Public Calendar</em> → Share Link → Copy. It starts with <code>webcal://</code>. Anyone with the link can see it; use “iCloud login” to keep it private.</p>
+    </details>
+  </div>
+  {{ text(p ~ 'url', 'url', 'Calendar link or server address', cal.get('url', ''),
+       'For “Calendar link”: paste the link. For “iCloud login”: leave blank (uses caldav.icloud.com).',
+       type='url', extra='autocomplete="off" spellcheck="false"') }}
+
+  <div class="kind-group" data-kind="caldav" data-for="{{ p }}kind">
+    <details class="help">
+      <summary>How do I get an app-specific password?</summary>
+      <p>Go to <strong>account.apple.com</strong> → Sign-In and Security → App-Specific Passwords → generate one called “e-ink calendar”. Your normal Apple ID password won't work, and this one can be revoked at any time.</p>
+    </details>
+    {{ text(p ~ 'username', 'username', 'Apple ID email', cal.get('username', ''), None, type='email', extra='autocomplete="off" spellcheck="false"') }}
+    {{ text(p ~ 'password', 'password', 'App-specific password', '',
+         ('A password is saved. Leave blank to keep it.' if cal.get('has_password') else 'Looks like xxxx-xxxx-xxxx-xxxx.'),
+         type='password', extra='autocomplete="new-password"') }}
+    {{ text(p ~ 'calendar_filter', 'calendar_filter', 'Only these iCloud calendars (optional)', cal.get('calendar_filter', ''),
+         'Comma-separated names, for example “Home, Kids”. Leave blank for all.', extra='autocomplete="off"') }}
+  </div>
+
+  {{ radios(p ~ 'color', 'color', 'Ink colour for these events', [('black', 'Black'), ('red', 'Red')], cal.get('color', 'black')) }}
+  {% if not is_new %}
+    {{ checkbox(p ~ 'enabled', 'enabled', 'Show this calendar on the display', cal.get('enabled', True)) }}
+  {% endif %}
+{% endmacro %}

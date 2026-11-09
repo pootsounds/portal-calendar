@@ -1,0 +1,7 @@
+# Pillow comes from apt (python3-pil) on the Pi so nothing has to compile on a Pi 3.
+# On a regular computer (simulate mode) also: pip install Pillow
+flask>=2.2
+requests>=2.28
+icalendar>=5.0
+recurring-ical-events>=2.1
+caldav>=1.3

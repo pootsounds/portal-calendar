@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="refresh" content="45;url={{ url_for('index') }}">
+  <title>Updating: Portal Calendar</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<main id="main" class="wrap">
+  <section class="panel">
+    <h1>Installing update</h1>
+    <p role="status" id="msg">The update was downloaded. The calendar is restarting, which takes up to a minute on a Pi 3. This page reloads by itself when it's back.</p>
+    <p><a href="{{ url_for('index') }}">Back to settings</a></p>
+  </section>
+</main>
+<script>
+  (function () {
+    var msg = document.getElementById("msg");
+    var start = Date.now();
+    function ping() {
+      fetch("{{ url_for('api_status') }}", { cache: "no-store", credentials: "same-origin" })
+        .then(function (r) { if (r.ok && Date.now() - start > 6000) { location.href = "{{ url_for('index') }}#updates"; } else { setTimeout(ping, 3000); } })
+        .catch(function () { setTimeout(ping, 3000); });
+      if (Date.now() - start > 120000) { msg.textContent = "This is taking longer than expected. Try the Back to settings link, or check the Pi."; }
+    }
+    setTimeout(ping, 5000);
+  })();
+</script>
+</body>
+</html>

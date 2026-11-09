@@ -1,0 +1,4 @@
+# Everything runs on the Pi: always use Linux line endings.
+* text=auto eol=lf
+*.png binary
+*.ttf binary

@@ -1,0 +1,330 @@
+{% import "_fields.html" as f with context %}
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% if errors %}Error: {% endif %}Portal Calendar settings</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <script src="{{ url_for('static', filename='app.js') }}" defer></script>
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to main content</a>
+
+<header class="site-header">
+  <div class="wrap sign">
+    <div class="sign-date" aria-hidden="true">
+      <p class="sign-month">{{ today.strftime('%B') }}</p>
+      <p class="sign-day">{{ '%02d' % today.day }}</p>
+      <p class="sign-row"><span>{{ '%02d/%02d' % (today.day, days_in_month) }}</span><span>{{ today.strftime('%A') }}</span></p>
+      <p class="tally">{% for i in range(today.day) %}<span{% if loop.last %} class="today"{% endif %}></span>{% endfor %}</p>
+    </div>
+    <div class="sign-title">
+      <p class="eyebrow">E-ink display settings</p>
+      <h1>Portal Calendar</h1>
+    </div>
+  </div>
+  <nav aria-label="Sections" class="wrap">
+    <ul>
+      <li><a href="#status">Status</a></li>
+      <li><a href="#calendars">Calendars</a></li>
+      <li><a href="#appearance">Appearance</a></li>
+      <li><a href="#display">Display</a></li>
+      <li><a href="#logo">Logo</a></li>
+      <li><a href="#access">Web access</a></li>
+      <li><a href="#updates">Updates</a></li>
+    </ul>
+  </nav>
+</header>
+
+<main id="main" class="wrap" tabindex="-1">
+
+  {% if errors %}
+  <div class="error-summary" role="alert" tabindex="-1" id="error-summary" aria-labelledby="error-summary-title">
+    <h2 id="error-summary-title">There {{ 'is a problem' if errors|length == 1 else 'are ' ~ errors|length ~ ' problems' }}. Nothing was saved.</h2>
+    <ul>
+      {% for field, msg in errors %}<li><a href="#{{ field }}">{{ msg }}</a></li>{% endfor %}
+    </ul>
+  </div>
+  {% endif %}
+
+  {% with messages = get_flashed_messages(with_categories=true) %}
+  {% if messages %}
+  <div class="messages" id="messages" tabindex="-1">
+    {% for category, message in messages %}
+      <p class="msg msg-{{ category }}" role="{{ 'alert' if category == 'error' else 'status' }}">
+        <span class="visually-hidden">{{ 'Error:' if category == 'error' else 'Done:' }} </span>{{ message }}
+      </p>
+    {% endfor %}
+  </div>
+  {% endif %}
+  {% endwith %}
+
+  <!-- ============================================================ STATUS -->
+  <section id="status" aria-labelledby="status-h" class="panel">
+    <h2 id="status-h">Status and preview</h2>
+    <div class="status-grid">
+      <div>
+        <dl class="status-list">
+          <dt>Now</dt>
+          <dd id="st-status" aria-live="polite">{{ engine.status }}</dd>
+          <dt>Last calendar sync</dt>
+          <dd id="st-sync">{{ engine.last_sync }}</dd>
+          <dt>Last screen update</dt>
+          <dd id="st-display">{{ engine.last_display }}</dd>
+          {% if cfg.display.simulate %}
+          <dt>Mode</dt><dd>Simulate (screen is not being driven)</dd>
+          {% endif %}
+        </dl>
+        <div id="st-problems" aria-live="polite">
+          {% if engine.display_error %}
+            <p class="msg msg-error"><span class="visually-hidden">Error: </span>Display: {{ engine.display_error }}</p>
+          {% endif %}
+          {% for name, err in engine.errors.items() %}
+            <p class="msg msg-error"><span class="visually-hidden">Error: </span>{{ name }}: {{ err }}</p>
+          {% endfor %}
+        </div>
+        <div class="button-row">
+          <form method="post" action="{{ url_for('action', name='refresh') }}">
+            <input type="hidden" name="csrf" value="{{ csrf }}">
+            <button type="submit" class="btn primary">Refresh display now</button>
+          </form>
+          <form method="post" action="{{ url_for('action', name='clear') }}" data-confirm="Blank the e-ink screen? It will redraw at the next refresh.">
+            <input type="hidden" name="csrf" value="{{ csrf }}">
+            <button type="submit" class="btn">Clear display</button>
+          </form>
+        </div>
+        <p class="hint">E-ink panels with red take about 20 seconds and flash several times while updating. That's normal. The screen only redraws when something on it changes.</p>
+      </div>
+
+      <figure class="preview">
+        <img id="preview-img" src="{{ url_for('preview') }}?v={{ engine.preview_version }}"
+             alt="Preview of the e-ink display. A text description follows."
+             data-version="{{ engine.preview_version }}">
+        <figcaption>
+          <details>
+            <summary>Text description of the display</summary>
+            <p id="preview-desc">{{ engine.description or 'Not rendered yet.' }}</p>
+          </details>
+        </figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <!-- ============================================================ CALENDARS -->
+  <section id="calendars" aria-labelledby="cal-h" class="panel">
+    <h2 id="cal-h">Calendars</h2>
+    {% if not cfg.calendars %}
+      <p>No calendars yet. Add one below. You can mix Google and iCloud calendars.</p>
+    {% else %}
+      <ul class="cal-list">
+      {% for cal in cfg.calendars %}
+        {% set p = cal.id ~ '-' %}
+        <li id="cal-{{ cal.id }}" class="cal-card">
+          <div class="cal-head">
+            <h3>
+              <span class="swatch swatch-{{ cal.color }}" aria-hidden="true"></span>
+              {{ cal.name }}
+            </h3>
+            <p class="cal-meta">
+              {{ 'iCloud login' if cal.kind == 'caldav' else 'Calendar link' }} ·
+              {{ 'Red' if cal.color == 'red' else 'Black' }} ink ·
+              {% if not cal.enabled %}<strong>Hidden</strong>
+              {% elif cal.name in engine.errors %}<strong class="bad">Sync failed: {{ engine.errors[cal.name] }}</strong>
+              {% else %}Showing{% endif %}
+            </p>
+          </div>
+          <details{% if cal.id in open_cals %} open{% endif %}>
+            <summary>Edit {{ cal.name }}</summary>
+            <form method="post" action="{{ url_for('update_calendar', cal_id=cal.id) }}" class="cal-form" novalidate>
+              <input type="hidden" name="csrf" value="{{ csrf }}">
+              {{ f.calendar_fields(p, cal) }}
+              <div class="button-row">
+                <button type="submit" class="btn primary">Save {{ cal.name }}</button>
+                <button type="submit" class="btn" formaction="{{ url_for('test_calendar', cal_id=cal.id) }}">Test connection</button>
+              </div>
+            </form>
+            <form method="post" action="{{ url_for('delete_calendar', cal_id=cal.id) }}" data-confirm="Remove the calendar “{{ cal.name }}”?">
+              <input type="hidden" name="csrf" value="{{ csrf }}">
+              <button type="submit" class="btn danger">Remove {{ cal.name }}</button>
+            </form>
+          </details>
+        </li>
+      {% endfor %}
+      </ul>
+    {% endif %}
+
+    <details class="add-cal" {% if not cfg.calendars or new_cal %}open{% endif %}>
+      <summary><span class="summary-h">Add a calendar</span></summary>
+      <form method="post" action="{{ url_for('add_calendar') }}" class="cal-form" novalidate>
+        <input type="hidden" name="csrf" value="{{ csrf }}">
+        {{ f.calendar_fields('new-', new_cal, is_new=True) }}
+        <button type="submit" class="btn primary">Add calendar</button>
+      </form>
+    </details>
+  </section>
+
+  <form method="post" action="{{ url_for('save_settings') }}" novalidate>
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+
+    <!-- ============================================================ APPEARANCE -->
+    <section id="appearance" aria-labelledby="look-h" class="panel">
+      <h2 id="look-h">Appearance</h2>
+      {{ f.text('agenda_lines', 'agenda_lines', 'Event lines on screen', cfg.appearance.agenda_lines,
+           'From 0 to 8. Fewer lines make the day number bigger. 0 shows just the date sign and symbols. (Landscape screens fit as many as there is room for.)',
+           type='number', extra='min="0" max="8" inputmode="numeric"') }}
+      {{ f.text('days_ahead', 'days_ahead', 'Days to look ahead', cfg.appearance.days_ahead, 'From 0 to 14. Days with nothing on them are skipped.', type='number', extra='min="0" max="14" inputmode="numeric"') }}
+      {{ f.text('header_text', 'header_text', 'Footer text', cfg.appearance.header_text,
+           'Shown at the bottom with a small tally mark, unless you upload a logo under Footer logo.',
+           extra='maxlength="40"') }}
+      {{ f.text('red_keywords', 'red_keywords', 'Words that make an event red', cfg.appearance.red_keywords, 'Comma-separated, not case-sensitive. These also light the warning symbol.') }}
+
+      <fieldset class="field">
+        <legend>Options</legend>
+        {{ f.checkbox('red_all_day', 'red_all_day', 'Show all-day events in red', cfg.appearance.red_all_day) }}
+        {{ f.checkbox('show_icons', 'show_icons', 'Show the symbol panel', cfg.appearance.show_icons,
+             'Ten symbols that light up when they apply, and are dotted grey when not. To use your own art, put PNGs in the icons folder on the Pi (see icons/README.txt).') }}
+        <details class="help">
+          <summary>What each symbol means</summary>
+          <ul>
+            <li><strong>Cube:</strong> something is scheduled today</li>
+            <li><strong>Clock:</strong> an appointment starts within 2 hours</li>
+            <li><strong>Three people:</strong> 3 or more events today</li>
+            <li><strong>Runner:</strong> back-to-back appointments (15 minutes or less apart)</li>
+            <li><strong>Moon:</strong> an appointment at 6 PM or later</li>
+            <li><strong>Cake</strong> (red cherry): birthday, party or anniversary today or tomorrow</li>
+            <li><strong>Plane:</strong> flight, trip, hotel or vacation today or tomorrow</li>
+            <li><strong>Bell:</strong> an all-day event today</li>
+            <li><strong>Sun:</strong> no timed appointments today</li>
+            <li><strong>Warning</strong> (red): an event today contains one of your red words</li>
+          </ul>
+        </details>
+        {{ f.checkbox('clock_24h', 'clock_24h', 'Use 24-hour times', cfg.appearance.clock_24h) }}
+      </fieldset>
+
+      {{ f.text('timezone', 'timezone', 'Time zone (optional)', cfg.appearance.timezone, 'Leave blank to use the Pi\'s time zone. Otherwise a name like America/New_York.', extra='autocomplete="off" spellcheck="false"') }}
+      <button type="submit" class="btn primary">Save settings</button>
+    </section>
+
+    <!-- ============================================================ DISPLAY -->
+    <section id="display" aria-labelledby="disp-h" class="panel">
+      <h2 id="disp-h">Display</h2>
+      <div class="field{% if 'driver' in field_errors %} has-error{% endif %}">
+        <label for="driver">Waveshare display model</label>
+        {{ f.hint_and_error('driver', 'Printed on the back of the panel or on the HAT. Pick the one ending in “b” for black/red.') }}
+        <select id="driver" name="driver"{{ f.describedby('driver', True) }}>
+          {% for key, (label, w, h) in drivers.items() %}
+            <option value="{{ key }}"{% if key == cfg.display.driver %} selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      {{ f.radios('rotation', 'rotation', 'Rotation', rotations, cfg.display.rotation, 'Portrait gives the classic tall sign look. Use the flipped option if it appears upside down.') }}
+      {{ f.text('refresh_minutes', 'refresh_minutes', 'Check calendars every (minutes)', cfg.display.refresh_minutes, 'From 5 to 1440. 15 is a good balance.', type='number', extra='min="5" max="1440" inputmode="numeric"') }}
+
+      <fieldset class="field">
+        <legend>Quiet hours</legend>
+        <p class="hint" id="quiet-hint">No refreshes during this time, so the screen doesn't flash at night. “Refresh display now” still works.</p>
+        {{ f.checkbox('quiet_enabled', 'quiet_enabled', 'Use quiet hours', cfg.display.quiet_enabled) }}
+        <div class="inline-fields">
+          {{ f.text('quiet_start', 'quiet_start', 'From', cfg.display.quiet_start, None, type='time') }}
+          {{ f.text('quiet_end', 'quiet_end', 'Until', cfg.display.quiet_end, None, type='time') }}
+        </div>
+      </fieldset>
+      {{ f.checkbox('simulate', 'simulate', 'Simulate mode (preview only, don\'t drive the screen)', cfg.display.simulate, 'For trying things out on a computer without the panel attached.') }}
+      <button type="submit" class="btn primary">Save settings</button>
+    </section>
+  </form>
+
+  <!-- ============================================================ LOGO -->
+  <section id="logo" aria-labelledby="logo-h" class="panel">
+    <h2 id="logo-h">Footer logo</h2>
+    {% if has_logo %}
+      <figure class="logo-current">
+        <img src="{{ url_for('logo_file') }}?v={{ engine.preview_version }}" alt="Your current footer logo">
+        <figcaption>Current logo. It replaces the footer text on the display.</figcaption>
+      </figure>
+    {% else %}
+      <p>No logo uploaded. The footer shows “{{ cfg.appearance.header_text or 'nothing' }}” with a small tally mark.</p>
+    {% endif %}
+    <form method="post" action="{{ url_for('upload_logo') }}" enctype="multipart/form-data" novalidate>
+      <input type="hidden" name="csrf" value="{{ csrf }}">
+      <div class="field{% if 'logo' in field_errors %} has-error{% endif %}">
+        <label for="logo-file">{{ 'Replace logo' if has_logo else 'Upload a logo' }}</label>
+        {{ f.hint_and_error('logo', 'PNG, JPG, GIF or WebP, up to 8 MB. A wide image (about 4 to 5 times wider than tall) on a white or transparent background works best. Dark parts print black, red parts print red. Empty margins are trimmed automatically.') }}
+        <input type="file" id="logo-file" name="logo" accept="image/png,image/jpeg,image/gif,image/webp"{{ f.describedby('logo', True) }}>
+      </div>
+      <div class="button-row">
+        <button type="submit" class="btn primary">Upload logo</button>
+        {% if has_logo %}
+        <button type="submit" class="btn danger" name="remove" value="1">Remove logo</button>
+        {% endif %}
+      </div>
+    </form>
+  </section>
+
+  <!-- ============================================================ ACCESS -->
+  <section id="access" aria-labelledby="access-h" class="panel">
+    <h2 id="access-h">Web access</h2>
+    <p>{% if has_password %}This page is password protected.{% else %}<strong>Anyone on your network can open this page</strong> and see your calendar settings. Setting a password is recommended.{% endif %}</p>
+    <form method="post" action="{{ url_for('set_password') }}" novalidate>
+      <input type="hidden" name="csrf" value="{{ csrf }}">
+      {{ f.text('new_password', 'new_password', 'New password', '', 'At least 6 characters. Your browser will ask for it; any username works.', type='password', extra='autocomplete="new-password"') }}
+      {{ f.text('confirm_password', 'confirm_password', 'Type it again', '', None, type='password', extra='autocomplete="new-password"') }}
+      <div class="button-row">
+        <button type="submit" class="btn primary">{{ 'Change password' if has_password else 'Set password' }}</button>
+        {% if has_password %}
+        <button type="submit" class="btn danger" name="remove" value="1">Remove password</button>
+        {% endif %}
+      </div>
+    </form>
+  </section>
+
+  <!-- ============================================================ UPDATES -->
+  <section id="updates" aria-labelledby="upd-h" class="panel">
+    <h2 id="upd-h">Software updates</h2>
+    <dl class="status-list">
+      <dt>Installed version</dt><dd>{{ update.version }}</dd>
+      <dt>Updates from</dt><dd><a href="{{ update.repo|replace('.git', '') }}">{{ update.repo|replace('https://', '')|replace('.git', '') }}</a></dd>
+    </dl>
+    {% if update.error %}
+      <p class="msg msg-error"><span class="visually-hidden">Error: </span>{{ update.error }}</p>
+    {% elif update.checked and update.behind %}
+      <div class="update-list">
+        <h3>{{ update.behind }} update{{ 's' if update.behind != 1 }} available</h3>
+        <ul>{% for c in update.commits %}<li>{{ c }}</li>{% endfor %}</ul>
+      </div>
+    {% elif update.checked %}
+      <p>You have the latest version.</p>
+    {% endif %}
+    <div class="button-row">
+      <form method="post" action="{{ url_for('update_check') }}">
+        <input type="hidden" name="csrf" value="{{ csrf }}">
+        <button type="submit" class="btn{% if not (update.checked and update.behind) %} primary{% endif %}">Check for updates</button>
+      </form>
+      {% if update.checked and update.behind %}
+      <form method="post" action="{{ url_for('update_apply') }}" data-confirm="Install the update and restart? Your settings, logo and calendars are kept.">
+        <input type="hidden" name="csrf" value="{{ csrf }}">
+        <button type="submit" class="btn primary">Install update and restart</button>
+      </form>
+      {% endif %}
+    </div>
+    <p class="hint">Updating keeps your settings, calendars, passwords, logo and custom icons. Only the program files change.</p>
+
+    <details class="help">
+      <summary>Change where updates come from</summary>
+      <form method="post" action="{{ url_for('update_settings') }}" novalidate>
+        <input type="hidden" name="csrf" value="{{ csrf }}">
+        {{ f.text('repo', 'repo', 'GitHub repository address', update.repo_custom,
+             'Leave blank for the default. Use the https address ending in .git.', type='url',
+             extra='autocomplete="off" spellcheck="false" placeholder="' ~ update.repo ~ '"') }}
+        <button type="submit" class="btn">Save address</button>
+      </form>
+    </details>
+  </section>
+</main>
+
+<footer class="wrap site-footer">
+  <p>Fan-made project for a Raspberry Pi e-ink panel. Not affiliated with Valve.</p>
+</footer>
+</body>
+</html>
