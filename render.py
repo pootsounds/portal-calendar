@@ -41,11 +41,19 @@ FONTS = {
         "C:/Windows/Fonts/arialn.ttf",
         "DejaVuSansCondensed.ttf",
     ],
+    # Small text: one weight heavier, so ~2px strokes don't come out uneven on 1-bit.
     "text": [
-        os.path.join(BASE_DIR, "fonts", "BarlowCondensed-Regular.ttf"),
+        os.path.join(BASE_DIR, "fonts", "BarlowCondensed-Medium.ttf"),
         "/usr/share/fonts/truetype/dejavu/DejaVuSansCondensed.ttf",
         "C:/Windows/Fonts/arialn.ttf",
         "DejaVuSansCondensed.ttf",
+    ],
+    # Day tags and times.
+    "strong": [
+        os.path.join(BASE_DIR, "fonts", "BarlowCondensed-SemiBold.ttf"),
+        "/usr/share/fonts/truetype/dejavu/DejaVuSansCondensed-Bold.ttf",
+        "C:/Windows/Fonts/arialnb.ttf",
+        "DejaVuSansCondensed-Bold.ttf",
     ],
 }
 
@@ -112,11 +120,41 @@ def fmt_time(t, clock_24h):
     return f"{hour}:{t.minute:02d}{suffix}" if t.minute else f"{hour}{suffix}"
 
 
+TEXT_STYLES = ("smooth", "pixel")
+
+
 def _draw(img):
-    """ImageDraw with 1-bit text, so no grey antialias pixels reach the panel."""
+    """ImageDraw for this canvas. Text is antialiased unless the style is 'pixel';
+    to_panel_colours() later turns the grey edge pixels into panel colours."""
     d = ImageDraw.Draw(img)
-    d.fontmode = "1"
+    d.fontmode = "1" if img.info.get("text_style") == "pixel" else "L"
     return d
+
+
+_RED_SPAN = RED[0] - RED[1]   # how much redder than green our red ink is
+
+
+def to_panel_colours(img, style):
+    """Snap every pixel to paper/black/red.
+
+    Red is judged by *redness* (red minus green) and black by *darkness*, so the
+    grey edges of black letters never turn red, and pink edges of red letters
+    never turn black.
+      smooth: text drawn antialiased, then cut at 50% - clean, even letter shapes
+      pixel:  text drawn straight to 1-bit by FreeType (the old, blockier look)
+    """
+    if style == "pixel":
+        return img
+    r, g, _ = img.split()
+    redness = ImageChops.subtract(r, g).point([min(255, v * 255 // _RED_SPAN) for v in range(256)])
+    # Red ink is dark too; count it as paper when deciding where black goes.
+    darkness_src = ImageChops.lighter(img.convert("L"), redness)
+    black_ink = darkness_src.point([255 if v < 128 else 0 for v in range(256)])
+    red_ink = redness.point([255 if v >= 128 else 0 for v in range(256)])
+    out = Image.new("RGB", img.size, PAPER)
+    out.paste(RED, (0, 0) + img.size, red_ink)
+    out.paste(BLACK, (0, 0) + img.size, black_ink)
+    return out
 
 
 # ---------------------------------------------------------------- pictograms
@@ -435,8 +473,8 @@ def draw_agenda(img, box, events, now, tz, ap, s, limit=None):
     clock_24h = ap.get("clock_24h", False)
     red_all_day = ap.get("red_all_day", True)
     tf = font("text", 27 * s)
-    tagf = font("display", 21 * s)
-    timef = font("display", 25 * s)
+    tagf = font("strong", 21 * s)
+    timef = font("strong", 25 * s)
     row_h = row_height(s)
     gap = max(4, int(12 * s))
     max_rows = max(0, (y1 - y0) // row_h)
@@ -506,7 +544,7 @@ def draw_footer(img, box, ap, now, s, errors, show_stamp):
     d = _draw(img)
     x0, y0, x1, y1 = box
     h = y1 - y0
-    small = font("text", 17 * s)
+    small = font("text", 19 * s)
     right = ""
     colour = BLACK
     if errors:
@@ -552,6 +590,10 @@ def render(events, cfg, now, size, errors=None, show_stamp=True):
     tz = now.tzinfo
     errors = errors or {}
     img = Image.new("RGB", (W, H), PAPER)
+    text_style = ap.get("text_style", "smooth")
+    if text_style not in TEXT_STYLES:
+        text_style = "smooth"
+    img.info["text_style"] = text_style
     d = _draw(img)
     s = min(W, H) / 480
     states = icon_states(events, now, tz, _keywords(ap))
@@ -605,6 +647,7 @@ def render(events, cfg, now, size, errors=None, show_stamp=True):
             draw_icon_grid(img, x0, grid_top, x1, tile, states, s)
         draw_footer(img, (x0, foot_top, x1, H - my), ap, now, s, errors, show_stamp)
 
+    img = to_panel_colours(img, text_style)
     black, red = split_layers(img)
     lit = [desc for key, _, desc in ICONS if states[key]]
     description = (f"E-ink preview: {now.strftime('%A, %B')} {now.day}, "

@@ -202,6 +202,11 @@
         {{ f.checkbox('clock_24h', 'clock_24h', 'Use 24-hour times', cfg.appearance.clock_24h) }}
       </fieldset>
 
+      {{ f.radios('text_style', 'text_style', 'Text edges',
+           [('smooth', 'Smooth (recommended): letters keep their true shape'), ('pixel', 'Pixel: the original blockier look')],
+           cfg.appearance.text_style or 'smooth',
+           'Changes how letters are turned into black, red and white dots on the screen.') }}
+
       {{ f.text('timezone', 'timezone', 'Time zone (optional)', cfg.appearance.timezone, 'Leave blank to use the Pi\'s time zone. Otherwise a name like America/New_York.', extra='autocomplete="off" spellcheck="false"') }}
       <button type="submit" class="btn primary">Save settings</button>
     </section>

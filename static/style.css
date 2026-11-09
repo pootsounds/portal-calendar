@@ -1,8 +1,9 @@
 /* Same design language as the e-ink sign: white paper, thin black rules,
    tall condensed capitals, dotted outlines, red as the only accent.
    Body text stays in a normal-width face for readability. Colours meet WCAG AA. */
-@font-face { font-family: "Sign"; src: url("../fonts/BarlowCondensed-Medium.ttf") format("truetype"); font-weight: 500 700; font-display: swap; }
+@font-face { font-family: "Sign"; src: url("../fonts/BarlowCondensed-Medium.ttf") format("truetype"); font-weight: 500; font-display: swap; }
 @font-face { font-family: "Sign"; src: url("../fonts/BarlowCondensed-Regular.ttf") format("truetype"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Sign"; src: url("../fonts/BarlowCondensed-SemiBold.ttf") format("truetype"); font-weight: 600 700; font-display: swap; }
 
 :root {
   --bg: #f1f1ef;

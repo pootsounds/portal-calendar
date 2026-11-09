@@ -37,6 +37,7 @@ DEFAULTS = {
         "agenda_lines": 4,                     # event lines in portrait; 0 = date sign only
         "days_ahead": 4,
         "clock_24h": False,
+        "text_style": "smooth",                # "smooth" or "pixel"
         "show_icons": True,
         "red_all_day": True,
         "red_keywords": "birthday, deadline, urgent, due",

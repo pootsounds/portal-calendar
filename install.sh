@@ -32,7 +32,7 @@ fi
 
 echo "==> Downloading the condensed signage font (Barlow Condensed, SIL Open Font License)"
 mkdir -p "$APP_DIR/fonts"
-for f in BarlowCondensed-Medium.ttf BarlowCondensed-Regular.ttf; do
+for f in BarlowCondensed-Medium.ttf BarlowCondensed-SemiBold.ttf BarlowCondensed-Regular.ttf; do
   [ -f "$APP_DIR/fonts/$f" ] || curl -fsSL -o "$APP_DIR/fonts/$f" \
     "https://raw.githubusercontent.com/google/fonts/main/ofl/barlowcondensed/$f" || \
     echo "   (couldn't download $f - falling back to DejaVu Sans Condensed)"

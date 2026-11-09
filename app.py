@@ -165,6 +165,7 @@ def save_settings():
         a["days_ahead"] = v
     for key in ("clock_24h", "show_icons", "red_all_day"):
         a[key] = key in f
+    a["text_style"] = "pixel" if f.get("text_style") == "pixel" else "smooth"
     a["red_keywords"] = f.get("red_keywords", "").strip()[:300]
     tz = f.get("timezone", "").strip()
     a["timezone"] = tz
@@ -412,7 +413,39 @@ def bad_request(err):
     return render_template("error.html", message=err.description), 400
 
 
+FONT_FILES = ("BarlowCondensed-Medium.ttf", "BarlowCondensed-SemiBold.ttf", "BarlowCondensed-Regular.ttf")
+FONT_URL = "https://raw.githubusercontent.com/google/fonts/main/ofl/barlowcondensed/"
+
+
+def ensure_fonts():
+    """Download any missing font files (an update may need one install.sh didn't fetch)."""
+    import requests
+    folder = os.path.join(os.path.dirname(os.path.abspath(__file__)), "fonts")
+    os.makedirs(folder, exist_ok=True)
+    got = False
+    for name in FONT_FILES:
+        path = os.path.join(folder, name)
+        if os.path.exists(path):
+            continue
+        try:
+            resp = requests.get(FONT_URL + name, timeout=60)
+            resp.raise_for_status()
+            with open(path + ".tmp", "wb") as fh:
+                fh.write(resp.content)
+            os.replace(path + ".tmp", path)
+            got = True
+            logging.info("Downloaded font %s", name)
+        except Exception as exc:
+            logging.warning("Couldn't download font %s: %s", name, exc)
+    if got:
+        renderer.font.cache_clear()
+        engine.rerender_preview()
+        engine.request("refresh")
+
+
 if __name__ == "__main__":
+    import threading
+    threading.Thread(target=ensure_fonts, name="fonts", daemon=True).start()
     engine.start()
     port = int(os.environ.get("PORTAL_CAL_PORT", "8080"))
     app.run(host="0.0.0.0", port=port, threaded=True)
