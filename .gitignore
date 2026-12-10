@@ -13,3 +13,6 @@ fonts/src/
 .venv/
 __pycache__/
 *.pyc
+
+# Enclosure build leftovers (print files in enclosure/out are kept)
+enclosure/out/assembly/

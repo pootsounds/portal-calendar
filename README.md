@@ -35,6 +35,7 @@ The "now" line moves in steps that match the refresh interval (15 minutes by def
 ## What you need
 - Raspberry Pi 3 Model B (or newer) running **Raspberry Pi OS Bookworm** (Lite is fine), connected to Wi-Fi.
 - A Waveshare **black/red** e-Paper HAT. The default is the 7.5" B V2 (800×480). Other sizes can be picked in the web page.
+- Optional: a 3D-printed desk stand ("Ink & Seal": white frame, black base, red line) for the 7.5" panel, Pi 3 B and Driver HAT. Print files and assembly notes are in [`enclosure/`](enclosure/README.md).
 
 ## Install on the Pi
 1. Flash Raspberry Pi OS Lite with Raspberry Pi Imager. In its settings, turn on SSH and enter your Wi-Fi (the Pi 3 B only supports **2.4 GHz** Wi-Fi), or use an Ethernet cable.
