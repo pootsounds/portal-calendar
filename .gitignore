@@ -7,6 +7,7 @@ logo.png
 logo.png.tmp
 icons/*.png
 fonts/*.ttf
+fonts/src/
 
 # Python
 .venv/

@@ -24,6 +24,14 @@
 </div>
 {% endmacro %}
 
+{% macro textarea(id, name, label, value='', hint=None, rows=4, extra='') %}
+<div class="field{% if id in field_errors %} has-error{% endif %}">
+  <label for="{{ id }}">{{ label }}</label>
+  {{ hint_and_error(id, hint) }}
+  <textarea id="{{ id }}" name="{{ name }}" rows="{{ rows }}"{{ describedby(id, hint) }} {{ extra|safe }}>{{ value }}</textarea>
+</div>
+{% endmacro %}
+
 {% macro checkbox(id, name, label, checked, hint=None) %}
 <div class="field check{% if id in field_errors %} has-error{% endif %}">
   <input type="checkbox" id="{{ id }}" name="{{ name }}" value="1"{% if checked %} checked{% endif %}{{ describedby(id, hint) }}>

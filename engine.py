@@ -7,8 +7,12 @@ import threading
 import calendars
 import display as disp
 import render as renderer
+import weather as wx
 
 log = logging.getLogger(__name__)
+
+WEATHER_EVERY = dt.timedelta(minutes=30)
+WEATHER_STALE = dt.timedelta(hours=6)     # older than this is not shown
 
 
 def _hhmm(value):
@@ -43,6 +47,9 @@ class Engine:
         self.rendered = None
         self.preview_version = 0
         self._screen_hash = None
+        self.weather = None          # last good weather.Weather
+        self.weather_error = ""
+        self._weather_key = None     # (lat, lon, units) the cached weather is for
 
     # ------------------------------------------------------------ public API
     def request(self, job):
@@ -62,8 +69,39 @@ class Engine:
         """Re-draw with cached events (used after settings changes)."""
         snap = self.cfg.snapshot()
         tz = calendars.local_tz(snap["appearance"]["timezone"])
+        now = dt.datetime.now(tz)
         size = disp.canvas_size(snap["display"]["driver"], snap["display"]["rotation"])
-        self._set_rendered(renderer.render(self.events(), snap, dt.datetime.now(tz), size, self.errors))
+        self._set_rendered(renderer.render(self.events(), snap, now, size, self.errors,
+                                           weather=self.current_weather(snap, now)))
+
+    # ------------------------------------------------------------ weather
+    def current_weather(self, snap, now):
+        w = snap.get("weather") or {}
+        if (w.get("lat"), w.get("lon"), w.get("units")) != self._weather_key or self.weather is None:
+            return None
+        if now - self.weather.fetched > WEATHER_STALE:
+            return None
+        return self.weather
+
+    def _update_weather(self, snap, now, force):
+        w = snap.get("weather") or {}
+        key = (w.get("lat"), w.get("lon"), w.get("units"))
+        if w.get("lat") is None or w.get("lon") is None:
+            self.weather, self._weather_key, self.weather_error = None, None, ""
+            return
+        if key != self._weather_key:
+            self.weather = None
+        fresh = (self.weather is not None and self.weather.day == now.date()
+                 and now - self.weather.fetched < WEATHER_EVERY)
+        if fresh and not force:
+            return
+        try:
+            self.weather = wx.fetch(w["lat"], w["lon"], w.get("units"), now)
+            self._weather_key = key
+            self.weather_error = ""
+        except Exception as exc:   # keep the last good weather
+            log.warning("Weather update failed: %s", exc)
+            self.weather_error = "Couldn't get the weather from Open-Meteo. Keeping the last forecast."
 
     def status_dict(self):
         fmt = lambda t: t.strftime("%a %d %b, %H:%M") if t else "never"
@@ -74,6 +112,7 @@ class Engine:
             "last_display": fmt(self.last_display),
             "errors": self.errors,
             "display_error": self.display_error,
+            "weather_error": self.weather_error,
             "preview_version": self.preview_version,
             "description": self.rendered.description if self.rendered else "",
         }
@@ -144,18 +183,21 @@ class Engine:
                 del self.events_by_cal[name]
         self.errors = result.errors
         self.last_sync = now
+        if snap["appearance"].get("layout", "rail") == "rail":
+            self._update_weather(snap, now, force)
+        weather = self.current_weather(snap, now)
 
         size = disp.canvas_size(snap["display"]["driver"], snap["display"]["rotation"])
         events = self.events()
         # Compare without the "updated" stamp so we only redraw on real changes.
-        probe = renderer.render(events, snap, now, size, self.errors, show_stamp=False)
+        probe = renderer.render(events, snap, now, size, self.errors, show_stamp=False, weather=weather)
         digest = hashlib.sha1(probe.preview.tobytes()).hexdigest()
         if not force and digest == self._screen_hash:
             self.busy = False
             self.status = "Up to date - no changes to show"
             return
 
-        rendered = renderer.render(events, snap, now, size, self.errors)
+        rendered = renderer.render(events, snap, now, size, self.errors, weather=weather)
         self._set_rendered(rendered)
         self.status = "Updating the e-ink display (about 20 seconds)"
         panel = disp.Display(snap["display"]["driver"], snap["display"]["simulate"])

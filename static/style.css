@@ -78,11 +78,12 @@ legend { font-weight: 600; font-size: 1.25rem; text-transform: uppercase; paddin
 label { display: block; font-weight: 600; font-size: 1.2rem; margin-bottom: 0.2rem; }
 .hint { color: var(--muted); margin: 0 0 0.4rem; font-size: 0.95rem; max-width: 42rem; }
 input[type=text], input[type=url], input[type=email], input[type=password],
-input[type=number], input[type=time], select {
+input[type=number], input[type=time], select, textarea {
   font: inherit; color: var(--ink); background: var(--field-bg);
   border: 2px solid var(--field-border); border-radius: 0; padding: 0.55rem 0.7rem;
   width: 100%; max-width: 36rem; min-height: 48px;
 }
+textarea { resize: vertical; line-height: 1.5; }
 input[type=number], input[type=time] { max-width: 10rem; }
 .check { display: flex; align-items: flex-start; gap: 0.6rem; margin-bottom: 0.5rem; flex-wrap: wrap; }
 .check label { font-family: inherit; font-size: 1rem; font-weight: 400; letter-spacing: 0; margin: 0; padding-top: 0.15rem; flex: 1; min-width: 12rem; }
@@ -92,7 +93,7 @@ input[type=checkbox], input[type=radio] { width: 1.6rem; height: 1.6rem; margin:
 .inline-fields .field { margin-bottom: 0.5rem; }
 
 .has-error { border-left: 5px solid var(--red); padding-left: 0.8rem; }
-.has-error input, .has-error select { border-color: var(--red); }
+.has-error input, .has-error select, .has-error textarea { border-color: var(--red); }
 .error-msg { color: var(--red); font-weight: 700; margin: 0 0 0.35rem; }
 
 /* ---------- Buttons: outlined tiles; primary = lit tile ---------- */

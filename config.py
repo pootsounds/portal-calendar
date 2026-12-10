@@ -33,6 +33,10 @@ DEFAULTS = {
         "quiet_end": "06:00",
     },
     "appearance": {
+        "layout": "rail",                      # "rail" = Desk calendar, "portal" = Portal sign
+        "timeline_start": 7,                   # desk calendar: first hour on the timeline
+        "timeline_end": 22,                    # ...and last (it grows to fit early/late events)
+        "countdowns": "12-25 Christmas\n01-01 New Year",   # MM-DD (yearly) or YYYY-MM-DD, then a name
         "header_text": "ENRICHMENT CENTER",   # footer text (ignored if logo.png exists)
         "agenda_lines": 4,                     # event lines in portrait; 0 = date sign only
         "days_ahead": 4,
@@ -44,6 +48,13 @@ DEFAULTS = {
         "timezone": "",            # blank = Pi system time zone
     },
     "calendars": [],
+    "weather": {                   # Open-Meteo: free, no key. Blank place = no weather.
+        "place": "",
+        "place_label": "",         # what Open-Meteo matched, e.g. "Chicago, Illinois"
+        "lat": None,
+        "lon": None,
+        "units": "fahrenheit",     # or "celsius"
+    },
     "updates": {
         "repo": "",                # blank = updater.DEFAULT_REPO
         "branch": "main",

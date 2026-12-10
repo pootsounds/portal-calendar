@@ -80,6 +80,9 @@
           {% if engine.display_error %}
             <p class="msg msg-error"><span class="visually-hidden">Error: </span>Display: {{ engine.display_error }}</p>
           {% endif %}
+          {% if engine.weather_error %}
+            <p class="msg msg-error"><span class="visually-hidden">Error: </span>Weather: {{ engine.weather_error }}</p>
+          {% endif %}
           {% for name, err in engine.errors.items() %}
             <p class="msg msg-error"><span class="visually-hidden">Error: </span>{{ name }}: {{ err }}</p>
           {% endfor %}
@@ -170,19 +173,43 @@
     <!-- ============================================================ APPEARANCE -->
     <section id="appearance" aria-labelledby="look-h" class="panel">
       <h2 id="look-h">Appearance</h2>
+      {{ f.radios('layout', 'layout', 'Layout',
+           [('rail', 'Desk calendar: the date, weather and countdowns down a side rail, with today as an hour-by-hour timeline'),
+            ('portal', 'Portal sign: a huge day number, the next few events and the symbol panel')],
+           cfg.appearance.layout or 'rail',
+           'The desk calendar is made for portrait (rotation 90° or 270°).') }}
+
+      <fieldset class="field">
+        <legend>Desk calendar</legend>
+        <div class="inline-fields">
+          {{ f.text('timeline_start', 'timeline_start', 'Timeline starts at (hour)', cfg.appearance.timeline_start, None, type='number', extra='min="0" max="23" inputmode="numeric"') }}
+          {{ f.text('timeline_end', 'timeline_end', 'Timeline ends at (hour)', cfg.appearance.timeline_end, None, type='number', extra='min="1" max="24" inputmode="numeric"') }}
+        </div>
+        <p class="hint">Hours from 0 to 24, so 7 and 22 means 7 AM to 10 PM. The timeline stretches by itself when an event is earlier or later.</p>
+        {{ f.text('weather_place', 'weather_place', 'Weather location', cfg.weather.place,
+             ('Showing weather for ' ~ cfg.weather.place_label ~ '. ' if cfg.weather.place_label else '')
+             ~ 'A city or a 5-digit ZIP code. Leave blank for no weather. Forecasts come from Open-Meteo, which is free and needs no account.',
+             extra='autocomplete="off" maxlength="80"') }}
+        {{ f.radios('weather_units', 'weather_units', 'Temperature', [('fahrenheit', '°F'), ('celsius', '°C')], cfg.weather.units or 'fahrenheit') }}
+        {{ f.textarea('countdowns', 'countdowns', 'Countdowns', cfg.appearance.countdowns,
+             'One per line: a date, then a name. “12-25 Christmas” repeats every year; “2027-01-30 Ski trip” happens once. The nearest three are shown, the closest in red.',
+             rows=5, extra='maxlength="1000" spellcheck="false"') }}
+      </fieldset>
+
+      <h3>Other options</h3>
       {{ f.text('agenda_lines', 'agenda_lines', 'Event lines on screen', cfg.appearance.agenda_lines,
-           'From 0 to 8. Fewer lines make the day number bigger. 0 shows just the date sign and symbols. (Landscape screens fit as many as there is room for.)',
+           'Portal sign only. From 0 to 8. Fewer lines make the day number bigger. 0 shows just the date sign and symbols. (Landscape screens fit as many as there is room for.)',
            type='number', extra='min="0" max="8" inputmode="numeric"') }}
-      {{ f.text('days_ahead', 'days_ahead', 'Days to look ahead', cfg.appearance.days_ahead, 'From 0 to 14. Days with nothing on them are skipped.', type='number', extra='min="0" max="14" inputmode="numeric"') }}
+      {{ f.text('days_ahead', 'days_ahead', 'Days to look ahead', cfg.appearance.days_ahead, 'Portal sign only. From 0 to 14. Days with nothing on them are skipped.', type='number', extra='min="0" max="14" inputmode="numeric"') }}
       {{ f.text('header_text', 'header_text', 'Footer text', cfg.appearance.header_text,
-           'Shown at the bottom with a small tally mark, unless you upload a logo under Footer logo.',
+           'Portal sign only. Shown at the bottom with a small tally mark, unless you upload a logo under Footer logo.',
            extra='maxlength="40"') }}
       {{ f.text('red_keywords', 'red_keywords', 'Words that make an event red', cfg.appearance.red_keywords, 'Comma-separated, not case-sensitive. These also light the warning symbol.') }}
 
       <fieldset class="field">
         <legend>Options</legend>
         {{ f.checkbox('red_all_day', 'red_all_day', 'Show all-day events in red', cfg.appearance.red_all_day) }}
-        {{ f.checkbox('show_icons', 'show_icons', 'Show the symbol panel', cfg.appearance.show_icons,
+        {{ f.checkbox('show_icons', 'show_icons', 'Show the symbol panel (Portal sign only)', cfg.appearance.show_icons,
              'Ten symbols that light up when they apply, and are dotted grey when not. To use your own art, put PNGs in the icons folder on the Pi (see icons/README.txt).') }}
         <details class="help">
           <summary>What each symbol means</summary>

@@ -55,7 +55,40 @@ FONTS = {
         "C:/Windows/Fonts/arialnb.ttf",
         "DejaVuSansCondensed-Bold.ttf",
     ],
+    # Desk calendar layout: the Smith Vault pair (fonts.py prepares these).
+    "serif": [
+        os.path.join(BASE_DIR, "fonts", "Cormorant-Bold.ttf"),
+        "/usr/share/fonts/truetype/dejavu/DejaVuSerif-Bold.ttf",
+        "C:/Windows/Fonts/georgiab.ttf",
+        "DejaVuSerif-Bold.ttf",
+    ],
+    "serif_it": [
+        os.path.join(BASE_DIR, "fonts", "Cormorant-SemiBoldItalic.ttf"),
+        "/usr/share/fonts/truetype/dejavu/DejaVuSerif-BoldItalic.ttf",
+        "C:/Windows/Fonts/georgiaz.ttf",
+        "DejaVuSerif-BoldItalic.ttf",
+    ],
+    "sans": [
+        os.path.join(BASE_DIR, "fonts", "Manrope-SemiBold.ttf"),
+        "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
+        "C:/Windows/Fonts/segoeui.ttf",
+        "DejaVuSans.ttf",
+    ],
+    "sans_bold": [
+        os.path.join(BASE_DIR, "fonts", "Manrope-Bold.ttf"),
+        "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
+        "C:/Windows/Fonts/segoeuib.ttf",
+        "DejaVuSans-Bold.ttf",
+    ],
+    "sans_xbold": [
+        os.path.join(BASE_DIR, "fonts", "Manrope-ExtraBold.ttf"),
+        "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
+        "C:/Windows/Fonts/segoeuib.ttf",
+        "DejaVuSans-Bold.ttf",
+    ],
 }
+
+LAYOUTS = ("rail", "portal")   # Desk calendar (Margin Rail) / Portal sign
 
 CAKE_WORDS = ("birthday", "bday", "cake", "party", "anniversary", "celebrat")
 TRAVEL_WORDS = ("flight", "fly ", "airport", "trip", "travel", "hotel", "vacation", "holiday")
@@ -584,7 +617,7 @@ def draw_footer(img, box, ap, now, s, errors, show_stamp):
 
 # ---------------------------------------------------------------- page
 
-def render(events, cfg, now, size, errors=None, show_stamp=True):
+def render(events, cfg, now, size, errors=None, show_stamp=True, weather=None):
     W, H = size
     ap = cfg["appearance"]
     tz = now.tzinfo
@@ -594,6 +627,16 @@ def render(events, cfg, now, size, errors=None, show_stamp=True):
     if text_style not in TEXT_STYLES:
         text_style = "smooth"
     img.info["text_style"] = text_style
+
+    if ap.get("layout", "rail") == "rail" and min(W, H) >= 200:
+        import rail  # imported here because rail uses this module's helpers
+        said = rail.render_rail(img, events, cfg, now, weather, errors, show_stamp)
+        img = to_panel_colours(img, text_style)
+        black, red = split_layers(img)
+        description = (f"E-ink preview: {now.strftime('%A, %B')} {now.day}. " + ". ".join(said) + "."
+                       + (f" Sync problem with: {', '.join(errors)}." if errors else ""))
+        return Rendered(black=black, red=red, preview=img, description=description)
+
     d = _draw(img)
     s = min(W, H) / 480
     states = icon_states(events, now, tz, _keywords(ap))

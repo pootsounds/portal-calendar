@@ -62,6 +62,7 @@
         if (problems) {
           var html = "";
           if (s.display_error) { html += '<p class="msg msg-error"><span class="visually-hidden">Error: </span>Display: ' + esc(s.display_error) + "</p>"; }
+          if (s.weather_error) { html += '<p class="msg msg-error"><span class="visually-hidden">Error: </span>Weather: ' + esc(s.weather_error) + "</p>"; }
           Object.keys(s.errors || {}).forEach(function (name) {
             html += '<p class="msg msg-error"><span class="visually-hidden">Error: </span>' + esc(name) + ": " + esc(s.errors[name]) + "</p>";
           });

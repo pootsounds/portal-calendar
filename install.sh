@@ -30,13 +30,10 @@ if [ ! -d "$SRC" ]; then
 fi
 "$APP_DIR/.venv/bin/pip" install --no-deps "$SRC/RaspberryPi_JetsonNano/python"
 
-echo "==> Downloading the condensed signage font (Barlow Condensed, SIL Open Font License)"
+echo "==> Downloading fonts (Barlow Condensed, Cormorant Garamond, Manrope - all SIL Open Font License)"
 mkdir -p "$APP_DIR/fonts"
-for f in BarlowCondensed-Medium.ttf BarlowCondensed-SemiBold.ttf BarlowCondensed-Regular.ttf; do
-  [ -f "$APP_DIR/fonts/$f" ] || curl -fsSL -o "$APP_DIR/fonts/$f" \
-    "https://raw.githubusercontent.com/google/fonts/main/ofl/barlowcondensed/$f" || \
-    echo "   (couldn't download $f - falling back to DejaVu Sans Condensed)"
-done
+(cd "$APP_DIR" && "$APP_DIR/.venv/bin/python" -c "import fonts; fonts.ensure_all(); m = fonts.missing(); print('   missing, will retry at start-up: ' + ', '.join(m) if m else '   fonts ready')") || \
+  echo "   (couldn't prepare the fonts now - the app tries again every time it starts)"
 
 echo "==> Installing the systemd service"
 sudo tee /etc/systemd/system/portal-calendar.service >/dev/null <<EOF

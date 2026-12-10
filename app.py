@@ -21,8 +21,11 @@ from werkzeug.security import check_password_hash, generate_password_hash
 from PIL import Image, ImageChops
 
 import calendars
+import fonts as fontprep
+import rail
 import render as renderer
 import updater
+import weather as wx
 from config import DRIVERS, Config
 from engine import Engine
 
@@ -157,6 +160,19 @@ def save_settings():
             errors.append((key, f"{label} must be a time like 23:00."))
 
     a["header_text"] = f.get("header_text", "").strip()[:40]
+    a["layout"] = f.get("layout") if f.get("layout") in renderer.LAYOUTS else "rail"
+    ts = _int(f, "timeline_start", 0, 23, "Timeline start", errors, "timeline_start")
+    te = _int(f, "timeline_end", 1, 24, "Timeline end", errors, "timeline_end")
+    if ts is not None and te is not None:
+        if te <= ts:
+            errors.append(("timeline_end", "The timeline has to end after it starts."))
+        a["timeline_start"], a["timeline_end"] = ts, te
+    countdowns = "\n".join(line.strip() for line in f.get("countdowns", "").replace("\r", "").split("\n")).strip()[:1000]
+    a["countdowns"] = countdowns
+    _, bad = rail.parse_countdowns(countdowns)
+    if bad:
+        errors.append(("countdowns", f"Line {bad[0]} of the countdowns isn't understood. Start each line with a date, "
+                                     "then the name, like “12-25 Christmas” or “2027-01-30 Ski trip”."))
     v = _int(f, "agenda_lines", 0, 8, "Event lines", errors, "agenda_lines")
     if v is not None:
         a["agenda_lines"] = v
@@ -175,11 +191,29 @@ def save_settings():
         except Exception:
             errors.append(("timezone", "Time zone not recognised. Use a name like America/Chicago, or leave blank."))
 
+    w = proposed.setdefault("weather", {})
+    w["units"] = "celsius" if f.get("weather_units") == "celsius" else "fahrenheit"
+    place = f.get("weather_place", "").strip()[:80]
+    if not place:
+        w.update(place="", place_label="", lat=None, lon=None)
+    elif place != w.get("place") or w.get("lat") is None:
+        w["place"] = place
+        try:
+            found = wx.geocode(place)
+        except Exception:
+            found = False
+        if found is False:
+            errors.append(("weather_place", "Couldn't reach Open-Meteo to look up that place. Check the internet connection and try again."))
+        elif found is None:
+            errors.append(("weather_place", "Couldn't find that place. Try a city name, like “Springfield, Illinois”, or a 5-digit ZIP code."))
+        else:
+            w["place_label"], w["lat"], w["lon"] = found
+
     if errors:
         return page(errors, proposed, 400)
 
     def apply(data):
-        data["display"], data["appearance"] = d, a
+        data["display"], data["appearance"], data["weather"] = d, a, w
     cfg.update(apply)
     engine.rerender_preview()
     engine.request("refresh")
@@ -413,31 +447,9 @@ def bad_request(err):
     return render_template("error.html", message=err.description), 400
 
 
-FONT_FILES = ("BarlowCondensed-Medium.ttf", "BarlowCondensed-SemiBold.ttf", "BarlowCondensed-Regular.ttf")
-FONT_URL = "https://raw.githubusercontent.com/google/fonts/main/ofl/barlowcondensed/"
-
-
 def ensure_fonts():
-    """Download any missing font files (an update may need one install.sh didn't fetch)."""
-    import requests
-    folder = os.path.join(os.path.dirname(os.path.abspath(__file__)), "fonts")
-    os.makedirs(folder, exist_ok=True)
-    got = False
-    for name in FONT_FILES:
-        path = os.path.join(folder, name)
-        if os.path.exists(path):
-            continue
-        try:
-            resp = requests.get(FONT_URL + name, timeout=60)
-            resp.raise_for_status()
-            with open(path + ".tmp", "wb") as fh:
-                fh.write(resp.content)
-            os.replace(path + ".tmp", path)
-            got = True
-            logging.info("Downloaded font %s", name)
-        except Exception as exc:
-            logging.warning("Couldn't download font %s: %s", name, exc)
-    if got:
+    """Download/prepare any missing font files (an update may need one install.sh didn't fetch)."""
+    if fontprep.ensure_all():
         renderer.font.cache_clear()
         engine.rerender_preview()
         engine.request("refresh")
